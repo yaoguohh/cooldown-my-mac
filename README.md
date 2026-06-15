@@ -230,10 +230,10 @@ rules:
 - **同一个数据源**：菜单栏只画图，所有读数都 shell out 调 `cool ... --json`，配色/阈值与 `cool watch` 完全一致，永不打架。
 
 ```bash
-cd menubar && APP_NAME=Cooldown ./build-app.sh && open dist/Cooldown.app
+cd menubar && ./install.sh        # 构建 → 装到 /Applications → 启动
 ```
 
-需要 macOS 14+ 和已安装的 `cool`（`pipx install cooldown-my-mac`）。设计方案与完整说明见 [`menubar/README.md`](./menubar/README.md) 和 [`docs/menubar-design-spec.md`](./docs/menubar-design-spec.md)。
+装好后点菜单栏雪花，用页脚的**开机自启**开关让它登录时常驻。没有 Swift 工具链的人可以下载 `./package-dmg.sh` 产出的 `.dmg` 拖进 Applications。需要 macOS 14+ 和已安装的 `cool`（`pipx install cooldown-my-mac`）。设计方案与完整说明见 [`menubar/README.md`](./menubar/README.md) 和 [`docs/menubar-design-spec.md`](./docs/menubar-design-spec.md)。
 
 ## 实现细节
 
