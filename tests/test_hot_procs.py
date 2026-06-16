@@ -252,10 +252,15 @@ def test_hot_apps_content_paints_runaway_red():
     apps, _ = hot_mod.aggregate_by_app([proc], ncpu=10, top_n=8)
     tbl = dashboard.hot_apps_content(apps)
     from io import StringIO
+    from unittest.mock import patch
 
     from rich.console import Console
     buf = StringIO()
-    Console(file=buf, force_terminal=True, color_system="truecolor", width=200).print(tbl)
+    # Test the style contract, not the caller's terminal policy. Agent shells
+    # often export NO_COLOR=1, which makes Rich intentionally suppress color
+    # while still rendering bold.
+    with patch.dict("os.environ", {}, clear=True):
+        Console(file=buf, force_terminal=True, color_system="standard", no_color=False, width=200).print(tbl)
     rendered = buf.getvalue()
     # The group renders with its %sys share and the runaway cores cell is
     # painted bold-red (ANSI SGR 1;31) — we don't pin exact bytes, just that
