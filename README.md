@@ -38,7 +38,7 @@ AI vibe coding 时代，Mac 卡顿的元凶变了：
 ## 核心能力
 
 **AI CLI 家族感知** *(为 vibe coding 而生)*
-- 内置识别 droid · codex · claude · opencode · cursor-agent · aider · hermes · cmux · gemini-cli ... 聚合显示，整族 reap
+- 内置识别 36 类 AI CLI（droid · codex · claude · opencode · cursor-agent · gemini · grok · pi · omp · kimi · qwen · kilo · openclaw ...）及 tmux / cmux / zellij，聚合显示、整族 reap
 - 自动识别 MCP server（chrome-devtools-mcp / sequential-thinking / filesystem / 任意 npx 包），不会污染你真正项目的统计
 - 每个 dev 进程归到「项目根 + 启动器 + 语言/框架」，7 级 fallback 链兜底（永远不会出现 `cwd unknown`）
 

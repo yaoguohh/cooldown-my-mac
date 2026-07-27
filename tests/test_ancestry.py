@@ -81,6 +81,16 @@ def test_classify_cursor():
     assert got.kind == "cursor"
 
 
+def test_classify_zed():
+    p = _fake_proc(
+        name="zed",
+        exe="/Applications/Zed.app/Contents/MacOS/zed",
+    )
+    got = classify_ancestor(p)
+    assert got is not None
+    assert got.kind == "zed"
+
+
 def test_classify_datagrip():
     p = _fake_proc(name="datagrip", exe="/Applications/DataGrip.app/Contents/MacOS/datagrip")
     got = classify_ancestor(p)
@@ -108,6 +118,12 @@ def test_classify_jetbrains(tag):
         ("iTerm2", "iterm"),  # prefix match
         ("Terminal", "terminal"),
         ("Kaku", "kaku"),
+        ("Wave", "wave"),
+        ("Tabby", "tabby"),
+        ("Rio", "rio"),
+        ("Orca", "orca"),
+        ("Muxy", "muxy"),
+        ("Herdr", "herdr"),
     ],
 )
 def test_classify_terminals(bundle, expected):
@@ -118,6 +134,25 @@ def test_classify_terminals(bundle, expected):
     got = classify_ancestor(p)
     assert got is not None, bundle
     assert got.kind == expected
+
+
+def test_classify_orca_helper_bundle():
+    p = _fake_proc(
+        name="Orca Helper",
+        exe="/Applications/Orca.app/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper",
+    )
+    got = classify_ancestor(p)
+    assert got is not None
+    assert got.kind == "orca"
+    assert got.label == "Orca"
+
+
+@pytest.mark.parametrize("name,label", [("orca", "Orca"), ("muxy", "Muxy"), ("herdr", "Herdr")])
+def test_classify_bare_development_launchers(name, label):
+    got = classify_ancestor(_fake_proc(name=name, exe=f"/usr/local/bin/{name}", cmdline=[name]))
+    assert got is not None
+    assert got.kind == name
+    assert got.label == label
 
 
 def test_classify_launchd_only_when_pid1():

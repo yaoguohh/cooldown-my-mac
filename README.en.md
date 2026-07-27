@@ -38,7 +38,7 @@ It does **not replace** [Mole](https://github.com/tw93/Mole) (disk cleanup) / [m
 ## Highlights
 
 **AI CLI family awareness** *(built for vibe coding)*
-- Built-in recognition for droid · codex · claude · opencode · cursor-agent · aider · hermes · cmux · gemini-cli ... aggregated for display, reaped per family
+- Recognizes 36 AI CLI families (droid · codex · claude · opencode · cursor-agent · gemini · grok · pi · omp · kimi · qwen · kilo · openclaw ...) plus tmux / cmux / zellij, aggregated for display and reaped per family
 - Auto-detects MCP servers (chrome-devtools-mcp / sequential-thinking / filesystem / any npx package) so they don't pollute your real project stats
 - Every dev process tagged with `project root + launcher + lang/framework`; a 7-level fallback chain guarantees coverage (`cwd unknown` never shows up)
 

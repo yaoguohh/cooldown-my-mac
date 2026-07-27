@@ -2,10 +2,14 @@ import SwiftUI
 
 // MARK: - Derived metrics (parity with the CLI)
 
+// Keep in sync with cooldown.collectors.procs.AI_KINDS; test_procs.py
+// enforces parity so CLI and menu-bar reap decisions cannot silently drift.
 let AI_KINDS: Set<String> = [
-    "droid","codex","claude","opencode","nanobot","hermes","gemini","aider",
-    "cursor-agent","copilot","windsurf","qwen","kimi","goose","aichat",
-    "continue","amp","crush",
+    "droid","codex","claude","openclaude","opencode","nanobot","hermes",
+    "gemini","aider","cursor-agent","copilot","windsurf","qwen","kimi",
+    "goose","aichat","continue","amp","crush","grok","mimo","ante","pi",
+    "omp","antigravity","kilo","kiro","auggie","autohand","cline","codebuff",
+    "command-code","mistral-vibe","rovo","devin","openclaw",
 ]
 
 struct Family: Identifiable {

@@ -1,3 +1,7 @@
+import ast
+import re
+from pathlib import Path
+
 from cooldown.collectors import procs as procs_mod
 from cooldown.collectors.procs import ProcInfo
 
@@ -33,11 +37,82 @@ def test_classify_extended_ai_clis():
     assert procs_mod._classify("node", "node /usr/local/lib/node_modules/@charm/crush/bin/crush") == "crush"
 
 
+def test_classify_orca_catalog_executables():
+    cases = {
+        "openclaude": "openclaude",
+        "grok": "grok",
+        "mimo": "mimo",
+        "ante": "ante",
+        "pi": "pi",
+        "omp": "omp",
+        "agy": "antigravity",
+        "kilo": "kilo",
+        "kiro-cli": "kiro",
+        "auggie": "auggie",
+        "autohand": "autohand",
+        "cline": "cline",
+        "codebuff": "codebuff",
+        "command-code": "command-code",
+        "vibe": "mistral-vibe",
+        "rovo": "rovo",
+        "devin": "devin",
+        "openclaw": "openclaw",
+    }
+    for executable, expected in cases.items():
+        # Node-based launchers often report their process name as "node";
+        # argv[0] must still identify the family.
+        assert procs_mod._classify("node", f"/opt/homebrew/bin/{executable} --help") == expected
+
+
+def test_classify_bare_aliases_for_existing_families():
+    assert procs_mod._classify("node", "kimi") == "kimi"
+    assert procs_mod._classify("node", "amp") == "amp"
+    assert procs_mod._classify("node", "crush") == "crush"
+    assert procs_mod._classify("node", "cn") == "continue"
+
+
+def test_classify_new_packaged_launchers():
+    assert procs_mod._classify("node", "node /lib/node_modules/@mariozechner/pi-coding-agent/dist/cli.js") == "pi"
+    assert procs_mod._classify("node", "node /lib/node_modules/@augmentcode/auggie/dist/index.js") == "auggie"
+    assert procs_mod._classify("python", "python /venv/site-packages/mistral_vibe/cli.py") == "mistral-vibe"
+
+
+def test_agent_catalog_has_expected_count_and_excludes_muxes():
+    assert len(procs_mod.AI_KINDS) == 36
+    assert procs_mod.AI_KINDS.isdisjoint(procs_mod.MUX_KINDS)
+
+
+def test_menubar_ai_kinds_stay_in_sync():
+    swift = (
+        Path(__file__).parents[1] / "menubar/Sources/CooldownBar/Views/Sections.swift"
+    ).read_text()
+    match = re.search(r"let AI_KINDS: Set<String> = \[(.*?)\n\]", swift, re.DOTALL)
+    assert match is not None
+    assert set(re.findall(r'"([^"]+)"', match.group(1))) == procs_mod.AI_KINDS
+
+
+def test_cli_kind_help_stays_in_sync():
+    source = (Path(__file__).parents[1] / "cooldown/cli.py").read_text()
+    constants = (node.value for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Constant))
+    prefix = "Filter by kind (can repeat): "
+    help_text = next(value for value in constants if isinstance(value, str) and value.startswith(prefix))
+    listed = set(help_text.removeprefix(prefix).removesuffix(".").split(", "))
+    assert listed == procs_mod.AI_KINDS | procs_mod.MUX_KINDS
+
+
 def test_classify_does_not_false_positive_on_common_paths():
     # "raider" must not match "aider", shared lib paths must not match
     # things like "gemini" or "copilot".
     assert procs_mod._classify("raider", "/Applications/raider.app/Contents/MacOS/raider") is None
     assert procs_mod._classify("ruby", "/usr/bin/ruby /path/to/my-aider-clone.rb") != "aider"  # no /aider & no ' aider '
+    # Short executable identities are exact-only: arguments and project paths
+    # containing these words must not classify an unrelated process.
+    assert procs_mod._classify("node", "node /projects/pi-notes/server.js") is None
+    assert procs_mod._classify("python", "python /tmp/vibe-check.py") is None
+    assert procs_mod._classify("node", "node /tmp/decline/app.js") is None
+    assert procs_mod._classify("python", "python /projects/openclaw-tools/server.py") is None
+    assert procs_mod._classify("node", "node /projects/grok-dashboard/index.js") is None
+    assert procs_mod._classify("amplify", "amplify serve") is None
     # A shell subshell shouldn't be mistaken for anything.
     assert procs_mod._classify("zsh", "zsh -i") is None
 

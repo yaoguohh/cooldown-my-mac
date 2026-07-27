@@ -144,9 +144,11 @@ def _procs_cmd(
         "--kind",
         "-k",
         help=(
-            "Filter by kind (can repeat): droid, codex, claude, opencode, "
-            "nanobot, hermes, gemini, aider, cursor-agent, copilot, "
-            "windsurf, qwen, kimi, goose, aichat, continue, amp, crush, "
+            "Filter by kind (can repeat): droid, codex, claude, openclaude, "
+            "opencode, nanobot, hermes, gemini, aider, cursor-agent, copilot, "
+            "windsurf, qwen, kimi, goose, aichat, continue, amp, crush, grok, "
+            "mimo, ante, pi, omp, antigravity, kilo, kiro, auggie, autohand, "
+            "cline, codebuff, command-code, mistral-vibe, rovo, devin, openclaw, "
             "tmux, cmux, zellij."
         ),
     ),

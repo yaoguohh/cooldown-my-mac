@@ -9,18 +9,63 @@ import psutil
 
 from ..util import PROC_ERRORS
 
-# Patterns that identify AI CLIs / terminal multiplexers / bot gateways we
-# care about. Order matters: the first match wins.
-#
-# Each entry is ``(kind, needles)`` and a process is classified under
-# ``kind`` when ANY needle is a substring of the padded haystack
-# ``f" {name} {cmdline} "`` (lowercased). Padding with spaces on both
-# sides lets us use `" gemini "` style needles that behave like
-# whitespace-delimited word boundaries and still match bare invocations
-# such as ``gemini --help`` whose cmdline has no trailing space.
-#
-# Keep more specific kinds (e.g. ``cursor-agent``) listed BEFORE more
-# generic ones so they win the first-match race.
+# Exact executable names are the safest signal for short or generic commands
+# such as ``pi``, ``cn`` and ``vibe``.  Values are the stable family names
+# exposed by ``cool procs --json``.  We check both the process name and argv[0]
+# because Node-based CLIs commonly report their process name as ``node`` while
+# preserving the launcher name in argv[0].
+AI_EXECUTABLE_KINDS: dict[str, str] = {
+    "droid": "droid",
+    "codex": "codex",
+    "claude": "claude",
+    "openclaude": "openclaude",
+    "opencode": "opencode",
+    "nanobot": "nanobot",
+    "hermes": "hermes",
+    "gemini": "gemini",
+    "aider": "aider",
+    "cursor-agent": "cursor-agent",
+    "copilot": "copilot",
+    "windsurf": "windsurf",
+    "qwen": "qwen",
+    "kimi": "kimi",
+    "goose": "goose",
+    "aichat": "aichat",
+    "cn": "continue",
+    "amp": "amp",
+    "crush": "crush",
+    "grok": "grok",
+    "mimo": "mimo",
+    "ante": "ante",
+    "pi": "pi",
+    "omp": "omp",
+    "agy": "antigravity",
+    "kilo": "kilo",
+    "kiro-cli": "kiro",
+    "auggie": "auggie",
+    "autohand": "autohand",
+    "cline": "cline",
+    "codebuff": "codebuff",
+    "command-code": "command-code",
+    "vibe": "mistral-vibe",
+    "mistral-vibe": "mistral-vibe",
+    "rovo": "rovo",
+    "devin": "devin",
+    "openclaw": "openclaw",
+}
+MUX_EXECUTABLE_KINDS: dict[str, str] = {
+    "cmux": "cmux",
+    "tmux": "tmux",
+    "zellij": "zellij",
+}
+EXECUTABLE_KINDS = {**AI_EXECUTABLE_KINDS, **MUX_EXECUTABLE_KINDS}
+AI_KINDS = set(AI_EXECUTABLE_KINDS.values())
+MUX_KINDS = set(MUX_EXECUTABLE_KINDS.values())
+
+# Package paths and distinctive wrapper markers catch Node/Python launchers and
+# descendants whose executable name is generic. Keep these markers narrow:
+# classification feeds autonomous reap rules, so speculative product-name
+# substrings are less safe than an exact executable identity.
 KIND_PATTERNS: list[tuple[str, tuple[str, ...]]] = [
     # --- Factory-first AI CLIs ---------------------------------------
     ("droid", ("droid",)),
@@ -30,10 +75,6 @@ KIND_PATTERNS: list[tuple[str, tuple[str, ...]]] = [
     ("nanobot", ("nanobot",)),
     ("hermes", ("hermes",)),
     # --- Other popular AI CLIs / coding agents -----------------------
-    # Prefer distinctive package paths (``@org/pkg``) and path-anchored
-    # needles (``/bin``, ``/gemini``) over bare words, because the bare
-    # word variants are already covered via word-boundary ("` gemini `")
-    # matching on the padded haystack.
     ("gemini", ("@google/gemini", "gemini-cli", "/gemini", " gemini ")),
     ("aider", ("aider-chat", "/aider", " aider ")),
     ("cursor-agent", ("cursor-agent",)),
@@ -56,33 +97,18 @@ KIND_PATTERNS: list[tuple[str, tuple[str, ...]]] = [
     ("continue", ("@continuedev/", "continuedev", ".continue/")),
     ("amp", ("@sourcegraph/amp", "sourcegraph-amp")),
     ("crush", ("@charm/crush", "charmbracelet/crush")),
+    ("pi", (
+        "node_modules/@mariozechner/pi-coding-agent",
+        "node_modules/@earendil-works/pi-coding-agent",
+    )),
+    ("omp", ("node_modules/oh-my-pi",)),
+    ("auggie", ("node_modules/@augmentcode/auggie",)),
+    ("mistral-vibe", ("site-packages/mistral_vibe", "site-packages/mistral-vibe")),
     # --- Multiplexers ------------------------------------------------
     ("cmux", ("cmux",)),
     ("tmux", ("tmux",)),
     ("zellij", ("zellij",)),
 ]
-
-AI_KINDS = {
-    "droid",
-    "codex",
-    "claude",
-    "opencode",
-    "nanobot",
-    "hermes",
-    "gemini",
-    "aider",
-    "cursor-agent",
-    "copilot",
-    "windsurf",
-    "qwen",
-    "kimi",
-    "goose",
-    "aichat",
-    "continue",
-    "amp",
-    "crush",
-}
-MUX_KINDS = {"tmux", "cmux", "zellij"}
 
 
 @dataclass
@@ -103,10 +129,22 @@ class ProcInfo:
     idle_seconds: float | None = field(default=None)
 
 
+def _executable_basename(value: str) -> str:
+    """Return a normalized executable basename from a process-name/argv token."""
+    return os.path.basename(value.strip().strip("\"'")).lower()
+
+
 def _classify(name: str, cmdline: str) -> str | None:
-    # Pad with spaces so word-boundary style needles like `" gemini "`
-    # also match `name`-only cases where `cmdline` is empty or the binary
-    # appears at the edge of the haystack.
+    # Exact executable identity comes first. Do not scan arbitrary argv tokens:
+    # a prompt or project path containing a short name like "pi" must not turn
+    # an unrelated shell into an AI session.
+    first_argv = cmdline.lstrip().split(maxsplit=1)[0] if cmdline.strip() else ""
+    for candidate in (_executable_basename(name), _executable_basename(first_argv)):
+        if candidate in EXECUTABLE_KINDS:
+            return EXECUTABLE_KINDS[candidate]
+
+    # Fall back to distinctive package/wrapper markers for generic node/python
+    # processes and branded descendant helpers.
     hay = f" {name} {cmdline} ".lower()
     for kind, needles in KIND_PATTERNS:
         for needle in needles:
