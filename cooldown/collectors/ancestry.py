@@ -2,8 +2,8 @@
 
 A "launcher" is the first ancestor we recognize as something more
 informative than a bare shell: a multiplexer (tmux / cmux / zellij), an AI
-CLI (droid / codex / claude / opencode / ...), an IDE (vscode / cursor /
-jetbrains), a terminal app (iTerm / Ghostty / Warp / ...), or launchd.
+CLI (droid / codex / claude / opencode / ...), an IDE/ADE (vscode / cursor /
+Zed / Orca / Herdr), a terminal app (iTerm / Ghostty / Warp / ...), or launchd.
 
 This is used by `cool dev` to answer "who started this node process?".
 """
@@ -21,8 +21,7 @@ from .procs import _classify as _procs_classify
 # (kind, predicate) where predicate returns True if the ancestor matches.
 # We keep it inline-free-functions to make the control flow explicit.
 
-# Terminal .app bundle names → kind. Matched via a case-sensitive regex on
-# the exe / cmdline path.
+# Terminal/ADE .app bundle names → kind. Bundle matching is case-insensitive.
 _TERMINAL_APPS: tuple[tuple[str, str], ...] = (
     ("warp", "Warp"),
     ("ghostty", "Ghostty"),
@@ -32,7 +31,21 @@ _TERMINAL_APPS: tuple[tuple[str, str], ...] = (
     ("iterm", "iTerm"),
     ("terminal", "Terminal"),
     ("kaku", "Kaku"),
+    ("wave", "Wave"),
+    ("tabby", "Tabby"),
+    ("rio", "Rio"),
+    ("orca", "Orca"),
+    ("muxy", "Muxy"),
+    ("herdr", "Herdr"),
 )
+
+# Agent-development environments can also appear as bare command ancestors
+# (for example ``orca claude-teams`` or ``herdr server``), without a .app path.
+_DEVELOPMENT_LAUNCHERS: dict[str, str] = {
+    "orca": "Orca",
+    "muxy": "Muxy",
+    "herdr": "Herdr",
+}
 
 # Shell basenames — we detect but keep walking.
 _SHELL_NAMES = {"bash", "zsh", "sh", "fish", "dash", "ksh", "tcsh"}
@@ -102,7 +115,7 @@ def _match_app(path: str) -> tuple[str, str] | None:
     # Examples of paths to match:
     #   /Applications/Warp.app/Contents/MacOS/stable
     #   /Applications/iTerm.app/Contents/MacOS/iTerm2
-    m = re.search(r"/([A-Za-z0-9_]+)\.app/", path)
+    m = re.search(r"/([^/]+)\.app/", path)
     if not m:
         return None
     bundle = m.group(1).lower()
@@ -136,11 +149,18 @@ def classify_ancestor(proc: psutil.Process) -> Launcher | None:
     if kind is not None:
         return Launcher(kind=kind, label=kind, pid=proc.pid)
 
+    # --- Agent development environments ------------------------------
+    executable = name.lower()
+    if executable in _DEVELOPMENT_LAUNCHERS:
+        return Launcher(kind=executable, label=_DEVELOPMENT_LAUNCHERS[executable], pid=proc.pid)
+
     # --- IDEs (path-based) -------------------------------------------
     if "Visual Studio Code" in exe or "Code Helper" in exe or "Visual Studio Code" in cmdline:
         return Launcher(kind="vscode", label="VS Code", pid=proc.pid)
     if "Cursor.app" in exe or "Cursor.app" in cmdline:
         return Launcher(kind="cursor", label="Cursor", pid=proc.pid)
+    if "Zed.app" in exe or "Zed.app" in cmdline:
+        return Launcher(kind="zed", label="Zed", pid=proc.pid)
     if "DataGrip.app" in exe or "DataGrip.app" in cmdline:
         return Launcher(kind="datagrip", label="DataGrip", pid=proc.pid)
     for jb in ("IntelliJ", "PyCharm", "WebStorm", "GoLand", "RubyMine", "CLion"):

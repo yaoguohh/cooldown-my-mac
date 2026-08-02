@@ -2,10 +2,14 @@ import SwiftUI
 
 // MARK: - Derived metrics (parity with the CLI)
 
+// Keep in sync with cooldown.collectors.procs.AI_KINDS; test_procs.py
+// enforces parity so CLI and menu-bar reap decisions cannot silently drift.
 let AI_KINDS: Set<String> = [
-    "droid","codex","claude","opencode","nanobot","hermes","gemini","aider",
-    "cursor-agent","copilot","windsurf","qwen","kimi","goose","aichat",
-    "continue","amp","crush",
+    "droid","codex","claude","openclaude","opencode","nanobot","hermes",
+    "gemini","aider","cursor-agent","copilot","windsurf","qwen","kimi",
+    "goose","aichat","continue","amp","crush","grok","mimo","ante","pi",
+    "omp","antigravity","kilo","kiro","auggie","autohand","cline","codebuff",
+    "command-code","mistral-vibe","rovo","devin","openclaw",
 ]
 
 struct Family: Identifiable {
@@ -136,6 +140,9 @@ struct ActionFooterView: View {
     let store: StatusStore
     let runner: ActionRunner
     @State private var hoverReap = false
+    // Reads live SMAppService state on init; a per-footer instance is fine since
+    // registration is a single global toggle, not per-object.
+    @State private var login = LoginItem()
 
     var body: some View {
         let s = store.status
@@ -164,12 +171,32 @@ struct ActionFooterView: View {
 
                 Spacer(minLength: 0)
 
+                loginButton
                 iconButton("memorychip", help: "清理内存 (sudo purge)") { runner.confirmPurge() }
                 iconButton("waveform.path.ecg", help: "打开 cool watch") { runner.openWatch() }
                 iconButton("arrow.clockwise", help: "刷新") { Task { await store.refreshOnce() } }
             }
             provenance(s)
         }
+    }
+
+    // Stateful sibling of iconButton: green-filled when launch-at-login is on.
+    // A failed toggle (running uninstalled / from the build tree) just snaps the
+    // icon back to off — login.enabled tracks the OS, not our click.
+    private var loginButton: some View {
+        Button { login.toggle() } label: {
+            Image(systemName: login.enabled ? "power.circle.fill" : "power.circle")
+                .font(.system(size: 13))
+                .foregroundStyle(login.enabled ? Theme.green : .secondary)
+                .frame(width: 28, height: 24)
+                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .stroke(login.enabled ? Theme.green.opacity(0.5) : Theme.cardStroke, lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
+        .help(login.enabled ? "已设为登录时启动 · 点按取消"
+                            : "设为登录时启动（需先 install 到 /Applications）")
+        .accessibilityLabel("登录时启动")
     }
 
     private func iconButton(_ name: String, help: String, _ action: @escaping () -> Void) -> some View {

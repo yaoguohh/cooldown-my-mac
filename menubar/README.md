@@ -27,19 +27,40 @@
 - Xcode / Swift 6 工具链（构建用）
 - 安装了 `cool`：`pipx install cooldown-my-mac`。App 按 `COOL_BIN` → `~/.local/bin/cool` → Homebrew 路径 →（兜底）登录 shell `command -v cool` 的顺序解析。
 
-## 构建 & 运行
+## 安装 & 运行
+
+把它当常驻工具用 —— 一条命令构建、装到 `/Applications`、并启动：
 
 ```bash
 cd menubar
+./install.sh          # 构建 → 装到 /Applications（不可写则 ~/Applications）→ 启动
+```
 
-# 打成可双击的 .app（ad-hoc 签名，LSUIElement 无 dock 图标）→ dist/Cooldown.app
-APP_NAME=Cooldown ./build-app.sh
-open dist/Cooldown.app
+装好后点菜单栏雪花，用页脚的**开机自启**开关（`power.circle` 图标，亮绿即已开启）让它登录时常驻。开机自启通过 `SMAppService` 注册，记录的是**当前 bundle 的路径**——所以必须先 `install` 到 `/Applications`，别从 `dist/` 直接跑(那是构建产物目录，下次重建就 `rm -rf` 掉了，正在运行的二进制随之失效)。
 
-# 或直接跑（开发；用 COOL_BIN 指向源码 venv 里的 cool）
+### 只构建，不安装
+
+```bash
+APP_NAME=Cooldown ./build-app.sh   # → dist/Cooldown.app（install / dmg 的基础产物）
+```
+
+### 打可分发 dmg（给没有 Swift 工具链的人）
+
+```bash
+./package-dmg.sh      # → dist/Cooldown-<version>.dmg，内含 /Applications 拖拽链接
+```
+
+ad-hoc 签名，接收方首次打开需去隔离：
+`xattr -dr com.apple.quarantine "/Applications/Cooldown.app"`（或右键→打开）。正经分发请先用 Developer ID 签名 + notarize 再打包。
+
+### 开发（直接从构建树跑，不安装）
+
+```bash
 swift build
 COOL_BIN="$(cd .. && pwd)/.venv/bin/cool" ./.build/debug/CooldownBar
 ```
+
+裸二进制没有 app bundle，开机自启开关会失败回弹——属预期；测自启请用 `./install.sh` 装一次再测。
 
 ### 调试用的隐藏模式
 
@@ -56,6 +77,8 @@ CooldownBar preview              # 把 popover 放进普通窗口，方便可视
 menubar/
   Package.swift
   build-app.sh                       # 组装 .app + ad-hoc 签名
+  install.sh                         # 构建 → 装到 /Applications → 启动（日常使用入口）
+  package-dmg.sh                     # 构建 → 打可分发 .dmg（含 /Applications 拖拽链接）
   Sources/CooldownBar/
     App.swift                        # 入口 / MenuBarExtra / 菜单栏彩色环 / 预览 / 渲染模式
     Model/
@@ -63,6 +86,7 @@ menubar/
       CoolClient.swift               # shell out + 解码 + 二进制解析
       SelfTest.swift                 # headless 自检
       RenderShot.swift               # ImageRenderer 截图
+      LoginItem.swift                # 开机自启（SMAppService.mainApp register/unregister）
     Views/
       Theme.swift                    # 配色（深浅自适应）/ 字体 / 阈值 / KIND_COLORS / health_score 扣分（CLI 平价）
       Components.swift               # 里程表数字 / 进度条 / 格式化 / shorten_cmd
@@ -76,5 +100,5 @@ menubar/
 
 - ImageRenderer 不渲染真实毛玻璃模糊，`render` 截图的材质是平的；真正菜单栏里是系统材质，深浅色随系统切换。
 - MenuBarExtra(.window) 在悬停时按像素改变形/尺寸会重入 AppKit 约束周期并崩溃，所以弹层滚动区固定 500pt、hover 只切换布尔状态——源码里相关注释都是 load-bearing，改动需保留这些约束。
-- v1 未做设置面板（自定义 `cool` 路径 / 刷新间隔）；原型里的旋钮扫读 / Target Mode / ember 粒子未保留。
+- 开机自启已支持（页脚开关，`SMAppService`）；但仍无完整设置面板（自定义 `cool` 路径 / 刷新间隔），原型里的旋钮扫读 / Target Mode / ember 粒子未保留。
 - 每个 tick 起两个子进程（`cool status` + `cool thermal`）；后续可把温度折进 `status --json` 降低开销。

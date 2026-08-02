@@ -38,7 +38,7 @@ AI vibe coding 时代，Mac 卡顿的元凶变了：
 ## 核心能力
 
 **AI CLI 家族感知** *(为 vibe coding 而生)*
-- 内置识别 droid · codex · claude · opencode · cursor-agent · aider · hermes · cmux · gemini-cli ... 聚合显示，整族 reap
+- 内置识别 36 类 AI CLI（droid · codex · claude · opencode · cursor-agent · gemini · grok · pi · omp · kimi · qwen · kilo · openclaw ...）及 tmux / cmux / zellij，聚合显示、整族 reap
 - 自动识别 MCP server（chrome-devtools-mcp / sequential-thinking / filesystem / 任意 npx 包），不会污染你真正项目的统计
 - 每个 dev 进程归到「项目根 + 启动器 + 语言/框架」，7 级 fallback 链兜底（永远不会出现 `cwd unknown`）
 
@@ -230,10 +230,10 @@ rules:
 - **同一个数据源**：菜单栏只画图，所有读数都 shell out 调 `cool ... --json`，配色/阈值与 `cool watch` 完全一致，永不打架。
 
 ```bash
-cd menubar && APP_NAME=Cooldown ./build-app.sh && open dist/Cooldown.app
+cd menubar && ./install.sh        # 构建 → 装到 /Applications → 启动
 ```
 
-需要 macOS 14+ 和已安装的 `cool`（`pipx install cooldown-my-mac`）。设计方案与完整说明见 [`menubar/README.md`](./menubar/README.md) 和 [`docs/menubar-design-spec.md`](./docs/menubar-design-spec.md)。
+装好后点菜单栏雪花，用页脚的**开机自启**开关让它登录时常驻。没有 Swift 工具链的人可以下载 `./package-dmg.sh` 产出的 `.dmg` 拖进 Applications。需要 macOS 14+ 和已安装的 `cool`（`pipx install cooldown-my-mac`）。设计方案与完整说明见 [`menubar/README.md`](./menubar/README.md) 和 [`docs/menubar-design-spec.md`](./docs/menubar-design-spec.md)。
 
 ## 实现细节
 
